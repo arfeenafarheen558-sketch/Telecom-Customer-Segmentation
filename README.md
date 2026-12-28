@@ -1,209 +1,104 @@
-# Telecom-Customer-Segmentation
-A Machine Learning-based Telecom Customer Segmentation web application using K-Means Clustering and StandardScaler to group customers based on usage patterns, billing information, and customer behaviour. Built with Python, React, Vite, and Tailwind CSS.
-# 📊 Telecom Customer Segmentation
+# Telecom Customer Segmentation
 
-## 📌 Project Overview
+React + Vite + Tailwind frontend for the uploaded
+`Telecom_Customer_Segmentation_Sklearn` project. That project's
+`train_model.py` is the only ML source. `StandardScaler` + `KMeans` are
+retrained in Python with identical settings, exported to JSON, and applied
+in the browser — no backend, no API, and the `.pkl` is not used directly
+(per your instructions; the export comes from retraining the same pipeline,
+not from deserializing the pickle).
 
-Telecom Customer Segmentation is a Machine Learning project that groups telecom customers into different segments based on their usage patterns, billing information, and customer behaviour.
+## ML core (unchanged from the project)
 
-This project uses the **K-Means Clustering algorithm** to identify customer groups and understand their similarities.
+- `StandardScaler` on the 6 named features
+- `KMeans(n_clusters=4, random_state=42, n_init=10)`
+- Silhouette score for evaluation
+- Features: tenure_months, monthly_charge, total_charge, data_usage_gb,
+  call_minutes, support_calls
 
-The application provides an interactive web interface where users can explore the dataset, enter customer details, view predicted segments, and analyse machine learning results.
+## Real results (all 400 customers)
 
-## 🎯 Objectives
-
-- To analyse telecom customer data.
-- To group customers based on their usage behaviour.
-- To apply K-Means Clustering for customer segmentation.
-- To understand customer usage and billing patterns.
-- To visualise clustering results.
-- To predict the customer segment using input details.
-
-## 🛠️ Technologies Used
-
-**Programming Languages**
-- Python
-- JavaScript
-
-**Machine Learning**
-- Scikit-learn
-- Pandas
-- NumPy
-- K-Means Clustering
-- StandardScaler
-
-**Frontend Development**
-- React.js
-- Vite
-- Tailwind CSS
-- HTML
-- CSS
-
-## 🤖 Machine Learning Algorithm
-
-This project uses the **K-Means Clustering Algorithm**, an unsupervised machine learning algorithm.
-
-K-Means divides customers into 4 different clusters based on similarities in their data.
-
-### Features Used
-
-The following six features are used for customer segmentation:
-
-1. Tenure Months – Number of months the customer has used the service.
-2. Monthly Charge – Monthly billing amount.
-3. Total Charge – Total amount billed to the customer.
-4. Data Usage (GB) – Amount of internet data used.
-5. Call Minutes – Total call minutes used.
-6. Support Calls – Number of customer support calls.
-
-### Model Configuration
-
-- Algorithm: K-Means Clustering
-- Number of Clusters: 4
-- Scaling Technique: StandardScaler
-- Random State: 42
-- N_init: 10
-- Evaluation Metric: Silhouette Score
-
-## 📂 Project Structure
-
-```text
-Telecom-Customer-Segmentation/
-│
-├── ml/
-│   ├── telecom_customers.csv
-│   └── train.py
-│
-├── public/
-│   └── telecom_customers.csv
-│
-├── src/
-│   ├── pages/
-│   │   ├── Home.jsx
-│   │   ├── Dataset.jsx
-│   │   ├── Segmentation.jsx
-│   │   └── Results.jsx
-│   │
-│   ├── App.jsx
-│   ├── index.css
-│   ├── main.jsx
-│   ├── model.json
-│   └── predict.js
-│
-├── index.html
-├── package.json
-├── tailwind.config.js
-├── vite.config.js
-├── netlify.toml
-└── README.md
-```
-
-## ⚙️ Project Features
-
-### 1. Home Page
-Provides an overview of telecom customer segmentation, the machine learning approach, and model evaluation.
-
-### 2. Dataset Page
-Displays the customer dataset, feature descriptions, statistical information, and sample customer records. Users can also download the CSV dataset.
-
-### 3. Customer Segmentation
-Allows users to enter customer details and predicts the corresponding customer segment.
-
-### 4. Model Results
-Displays the silhouette score, number of customers in each segment, cluster visualisation, and cluster centres.
-
-## 📈 Model Results
-
-The K-Means model is trained using 400 customer records.
-
-| Evaluation | Result |
-|---|---:|
-| Total Customers | 400 |
-| Number of Clusters | 4 |
-| Silhouette Score | 0.1653 |
+| Metric | Value |
+|---|---|
+| Silhouette score | 0.1653 |
 | Segment 0 | 95 customers |
 | Segment 1 | 113 customers |
 | Segment 2 | 96 customers |
 | Segment 3 | 96 customers |
 
-The silhouette score indicates that the customer groups have some overlap.
+Every number, the cluster centers, and the segment profiles are written by
+`ml/train.py` — nothing is typed in by hand. A silhouette score around 0.17
+means the four segments overlap somewhat rather than being sharply separated,
+which is realistic for customer usage data — the Home page says this plainly
+rather than dressing it up.
 
-## 🚀 How to Run the Project
+## Browser segmentation
 
-### Step 1: Clone the Repository
+`src/predict.js` applies `(x - mean) / scale` from the fitted
+`StandardScaler`, then finds the nearest of the 4 fitted cluster centers by
+squared Euclidean distance in that scaled space — exactly what
+`StandardScaler.transform` followed by `KMeans.predict` does. Verified
+against `model.fit_predict()` on all 400 rows in the source CSV: 400/400
+exact cluster match.
 
-```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-```
+The project's own `predict.py` sample customer (15 months tenure, $23.25
+monthly charge, $325.21 total charge, 23.1 GB data, 469 call minutes, 10
+support calls) is assigned **Segment 3** here, matching the source script.
 
-### Step 2: Open the Project Folder
+## Segment profiles
 
-```bash
-cd Telecom-Customer-Segmentation
-```
+For each segment, the app shows the average of each raw (unscaled) feature
+across customers actually assigned to that segment — real, computed values,
+not invented labels. On the Segmentation page, a customer's own inputs are
+tagged high/typical/low relative to the dataset's overall mean and standard
+deviation, computed live from the same numbers, not a fixed description.
 
-### Step 3: Install Dependencies
-
-```bash
-npm install
-```
-
-### Step 4: Run the Application
-
-```bash
-npm run dev
-```
-
-Open the local URL displayed in your terminal to access the application.
-
-### Step 5: Build the Project
-
-```bash
-npm run build
-```
-
-## 🐍 Model Training
-
-To retrain the machine learning model, install the required Python libraries:
+## Retraining
 
 ```bash
 pip install pandas scikit-learn numpy
-```
-
-Run the training script:
-
-```bash
 python ml/train.py
 ```
 
-This generates the updated model information in `src/model.json`.
+Writes `src/model.json` from `ml/telecom_customers.csv` (the project's
+original CSV, copied in unchanged).
 
-## 🌟 Applications
+## Running
 
-- Telecom customer analysis
-- Customer behaviour analysis
-- Customer segmentation
-- Marketing strategy development
-- Understanding customer usage patterns
-- Customer service analysis
+```bash
+npm install
+npm run build     # output in dist/
+npm run dev
+```
 
-## 🔮 Future Enhancements
+## Netlify
 
-- Improve clustering performance.
-- Add more customer features.
-- Develop advanced customer analytics.
-- Add interactive visualisations.
-- Explore additional clustering algorithms.
+- Build command: `npm run build`
+- Publish directory: `dist`
 
-## 📝 Conclusion
+`netlify.toml` sets both plus an SPA redirect.
 
-The Telecom Customer Segmentation project demonstrates how Machine Learning can be used to analyse telecom customer data and group customers based on similar characteristics.
+## Pages
 
-By using K-Means Clustering, the project identifies four customer segments and provides an interactive platform to explore customer data and segmentation results.
+1. **Home** — what clustering does here, silhouette score, pipeline, honest caveat
+2. **Dataset** — columns used, feature summary, sample rows, CSV download
+3. **Customer Segmentation** — all 6 inputs, assigned segment, segment profile vs. this customer
+4. **Model Results** — silhouette score, cluster counts, cluster visualization (monthly charge vs. data usage), cluster centers
 
-## 👩‍💻 Author
+## Structure
 
-**Arfeena Farheen**
+```
+ml/train.py                    project's pipeline, unchanged params, JSON export
+ml/telecom_customers.csv       original dataset (copy)
+src/model.json                 scaler stats, cluster centers, real metrics, profiles
+src/predict.js                 browser-side scale + nearest-center assignment
+src/pages/                     Home, Dataset, Segmentation, Results
+public/telecom_customers.csv   downloadable dataset
+```
 
-BCA Final Year Student
+## Not carried over from the source project
 
+- `app.py` (Streamlit UI) — excluded per your no-Streamlit requirement.
+- The `.pkl` file — not used; the model is re-derived from `train_model.py`'s
+  own code and exported as data, per your "do not use the .pkl directly"
+  requirement.
